@@ -326,19 +326,20 @@ var TV = (function () {
     if (__fmtvGlasshouseDone) return;
     __fmtvGlasshouseDone = true;
     window.__fmtvGlasshousePending = false;
-    s = s || {};
-    window.__fmtvGlasshouseSettings = s;
+    // Glasshouse.storage.all may return {settings: {...}} (newer) or flat {...} (older).
+    var raw = (s && s.settings) || s || {};
+    window.__fmtvGlasshouseSettings = raw;
     // Apply each launcher setting to CONFIG so Prefs/data.js pick it up.
-    if (s.tmdbKey !== undefined) window.CONFIG.tmdbKey = String(s.tmdbKey || '');
-    if (s.language) window.CONFIG.language = String(s.language);
-    if (s.region) window.CONFIG.tmdbRegion = String(s.region);
-    if (s.nightMode !== undefined) window.CONFIG.theme = s.nightMode ? 'dark' : 'auto';
-    if (s.showTitles !== undefined) window.CONFIG.showTitles = s.showTitles;
-    if (s.compactLayout !== undefined) window.CONFIG.compactLayout = s.compactLayout;
-    if (s.animSpeed) window.CONFIG.animSpeed = String(s.animSpeed);
-    if (s.scenicModeSec !== undefined) window.CONFIG.scenicModeSec = String(s.scenicModeSec);
-    if (s.idleDimMin !== undefined) window.CONFIG.idleDimMin = String(s.idleDimMin);
-    if (window.__fmtvGlasshouseInit) window.__fmtvGlasshouseInit(s);
+    if (raw.tmdbKey !== undefined) window.CONFIG.tmdbKey = String(raw.tmdbKey || '');
+    if (raw.language) window.CONFIG.language = String(raw.language);
+    if (raw.region) window.CONFIG.tmdbRegion = String(raw.region);
+    if (raw.nightMode !== undefined) window.CONFIG.theme = raw.nightMode ? 'dark' : 'auto';
+    if (raw.showTitles !== undefined) window.CONFIG.showTitles = raw.showTitles;
+    if (raw.compactLayout !== undefined) window.CONFIG.compactLayout = raw.compactLayout;
+    if (raw.animSpeed) window.CONFIG.animSpeed = String(raw.animSpeed);
+    if (raw.scenicModeSec !== undefined) window.CONFIG.scenicModeSec = String(raw.scenicModeSec);
+    if (raw.idleDimMin !== undefined) window.CONFIG.idleDimMin = String(raw.idleDimMin);
+    if (window.__fmtvGlasshouseInit) window.__fmtvGlasshouseInit(raw);
   }
   if (glasshouse && window.Glasshouse && window.Glasshouse.storage) {
     window.__fmtvGlasshousePending = true;

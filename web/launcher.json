@@ -1,4 +1,11 @@
 {
+  "manifest": 1,
+  "version": "2.1.9",
+  "author": "Free My TV",
+  "license": "MIT",
+  "main": "index.html",
+  "name": { "en": "Free My TV" },
+  "description": { "en": "A fast, ad-free home screen for webOS TVs: your apps and inputs as tiles, streaming picks from TMDB, weather, clock and screensaver. Settings configured on the Glasshouse dashboard." },
   "settings": [
     {
       "key": "tmdbKey",
