@@ -1060,17 +1060,19 @@ var TV = (function () {
       }
       // Glasshouse Home injects home-kit.js which exposes window.Glasshouse.open(). Use that instead of
       // luna://com.webos.applicationManager/launch, which is denied to plain pages served from /home/launcher/.
-      // Inputs are opened with kind 'input', apps with kind 'app'.
+      // Inputs are opened with kind 'input', apps with kind 'app'. If 'input' fails, fall back to 'app'.
       if (glasshouse) {
-        if (inputIds.indexOf(id) >= 0) {
-          window.Glasshouse.open('input', id, function (err) {
-            if (done) done(!err);
-          });
-        } else {
-          window.Glasshouse.open('app', id, function (err) {
-            if (done) done(!err);
+        var isInput = inputIds.indexOf(id) >= 0;
+        function tryOpen(kind, id2) {
+          window.Glasshouse.open(kind, id2, function (err) {
+            if (!err || !isInput) { if (done) done(!err); return; }
+            // Input didn't open as kind 'input': try as an app instead.
+            window.Glasshouse.open('app', id2, function (err2) {
+              if (done) done(!err2);
+            });
           });
         }
+        if (isInput) tryOpen('input', id); else tryOpen('app', id);
         return;
       }
       armReturn(id);
@@ -1131,11 +1133,24 @@ var TV = (function () {
     settings: function (done) {
       if (samsung) samsungSettings(done);
       else if (glasshouse) {
-        // Glasshouse Home: luna:// launch is denied to plain pages, so ask Glasshouse to
-        // open the TV's settings app instead.
-        window.Glasshouse.open('app', 'com.palm.app.settings', function (err) {
-          if (done) done(!err);
-        });
+        // Glasshouse Home: luna:// launch is denied to plain pages. Try opening the TV's
+        // settings app via Glasshouse, with a few fallbacks for ids/kinds the TV may accept.
+        var tried = 0;
+        function trySettings(kind, id) {
+          tried++;
+          if (!window.Glasshouse || !window.Glasshouse.open) { if (done) done(false); return; }
+          window.Glasshouse.open(kind, id, function (err) {
+            if (!err) { if (done) done(true); return; }
+            if (tried < settingsTries.length) { var t = settingsTries[tried]; trySettings(t.kind, t.id); }
+            else if (done) done(false);
+          });
+        }
+        var settingsTries = [
+          {kind: 'app', id: 'com.palm.app.settings'},
+          {kind: 'app', id: 'settings'},
+          {kind: 'settings', id: ''}
+        ];
+        trySettings(settingsTries[0].kind, settingsTries[0].id);
       } else this.launch('com.palm.app.settings', null, done);
     },
 
