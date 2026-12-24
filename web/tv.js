@@ -321,24 +321,42 @@ var TV = (function () {
   window.__fmtvGlasshouse = glasshouse;
   window.__fmtvGlasshousePending = false;
   window.__fmtvGlasshouseSettings = {};
+  var __fmtvGlasshouseDone = false;
+  function __fmtvGlasshouseApply(s) {
+    if (__fmtvGlasshouseDone) return;
+    __fmtvGlasshouseDone = true;
+    window.__fmtvGlasshousePending = false;
+    s = s || {};
+    window.__fmtvGlasshouseSettings = s;
+    // Apply each launcher setting to CONFIG so Prefs/data.js pick it up.
+    if (s.tmdbKey !== undefined) window.CONFIG.tmdbKey = String(s.tmdbKey || '');
+    if (s.language) window.CONFIG.language = String(s.language);
+    if (s.region) window.CONFIG.tmdbRegion = String(s.region);
+    if (s.nightMode !== undefined) window.CONFIG.theme = s.nightMode ? 'dark' : 'auto';
+    if (s.showTitles !== undefined) window.CONFIG.showTitles = s.showTitles;
+    if (s.compactLayout !== undefined) window.CONFIG.compactLayout = s.compactLayout;
+    if (s.animSpeed) window.CONFIG.animSpeed = String(s.animSpeed);
+    if (s.scenicModeSec !== undefined) window.CONFIG.scenicModeSec = String(s.scenicModeSec);
+    if (s.idleDimMin !== undefined) window.CONFIG.idleDimMin = String(s.idleDimMin);
+    if (window.__fmtvGlasshouseInit) window.__fmtvGlasshouseInit(s);
+  }
   if (glasshouse && window.Glasshouse && window.Glasshouse.storage) {
     window.__fmtvGlasshousePending = true;
     window.Glasshouse.storage.all(function (err, s) {
-      window.__fmtvGlasshousePending = false;
-      s = s || {};
-      window.__fmtvGlasshouseSettings = s;
-      // Apply each launcher setting to CONFIG so Prefs/data.js pick it up.
-      if (s.tmdbKey !== undefined) window.CONFIG.tmdbKey = String(s.tmdbKey || '');
-      if (s.language) window.CONFIG.language = String(s.language);
-      if (s.region) window.CONFIG.tmdbRegion = String(s.region);
-      if (s.nightMode !== undefined) window.CONFIG.theme = s.nightMode ? 'dark' : 'auto';
-      if (s.showTitles !== undefined) window.CONFIG.showTitles = s.showTitles;
-      if (s.compactLayout !== undefined) window.CONFIG.compactLayout = s.compactLayout;
-      if (s.animSpeed) window.CONFIG.animSpeed = String(s.animSpeed);
-      if (s.scenicModeSec !== undefined) window.CONFIG.scenicModeSec = String(s.scenicModeSec);
-      if (s.idleDimMin !== undefined) window.CONFIG.idleDimMin = String(s.idleDimMin);
-      if (window.__fmtvGlasshouseInit) window.__fmtvGlasshouseInit(s);
+      if (!err && s) { __fmtvGlasshouseApply(s); return; }
+      // storage.all failed or returned nothing: try each key individually.
+      var keys = ['tmdbKey','language','region','nightMode','showTitles','compactLayout','animSpeed','scenicModeSec','idleDimMin'];
+      var left = keys.length, got = {};
+      function tryNext() {
+        if (--left <= 0) { __fmtvGlasshouseApply(got); return; }
+        var k = keys[keys.length - left];
+        try { window.Glasshouse.storage.get(k, function (err2, v) { if (!err2 && v !== undefined) got[k] = v; tryNext(); }); } catch (e) { tryNext(); }
+      }
+      tryNext();
     });
+  } else {
+    // Not Glasshouse, or no storage API: no settings to read, draw immediately.
+    if (window.__fmtvGlasshouseInit) window.__fmtvGlasshouseInit({});
   }
 
   /** Grava uma preferência também no armazenamento do Glasshouse (o mesmo que o dashboard edita). */
