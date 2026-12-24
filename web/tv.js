@@ -311,6 +311,7 @@ var TV = (function () {
   // only available to installed webOS apps, not to plain pages served by Glasshouse).
   var glasshouse = false;
   try { glasshouse = !!window.Glasshouse; } catch (e) {}
+  var inputIds = [];   // ids dos inputs do catálogo do Glasshouse (para lançar via Glasshouse.open)
 
   // Glasshouse launcher settings (launcher.json): the person sets them on the Glasshouse
   // dashboard and Glasshouse keeps them in its storage. Read them here so they override
@@ -1059,10 +1060,17 @@ var TV = (function () {
       }
       // Glasshouse Home injects home-kit.js which exposes window.Glasshouse.open(). Use that instead of
       // luna://com.webos.applicationManager/launch, which is denied to plain pages served from /home/launcher/.
+      // Inputs are opened with kind 'input', apps with kind 'app'.
       if (glasshouse) {
-        window.Glasshouse.open('app', id, function (err) {
-          if (done) done(!err);
-        });
+        if (inputIds.indexOf(id) >= 0) {
+          window.Glasshouse.open('input', id, function (err) {
+            if (done) done(!err);
+          });
+        } else {
+          window.Glasshouse.open('app', id, function (err) {
+            if (done) done(!err);
+          });
+        }
         return;
       }
       armReturn(id);
@@ -1077,6 +1085,22 @@ var TV = (function () {
     /** The antenna and HDMI inputs; `connected` when the TV says a device is on (when it tells). */
     inputs: function (done) {
       if (samsung) { samsungInputs(done); return; }
+      if (glasshouse) {
+        // Glasshouse Home: inputs come from the catalogue (catalogue().inputs), not from Luna
+        // which is denied to plain pages served from /home/launcher/.
+        window.Glasshouse.catalogue(function (err, c) {
+          inputIds = [];
+          var out = [];
+          if (c && c.inputs) for (var i = 0; i < c.inputs.length; i++) {
+            var d = c.inputs[i];
+            if (d.hidden) continue;
+            inputIds.push(d.id);
+            out.push({id: d.id, key: d.id, label: d.title || d.id, symbol: d.tuner ? 'live_tv' : 'hdmi', connected: true});
+          }
+          done(out);
+        });
+        return;
+      }
       var list = INPUTS.map(function (x) { return {id: x.id, key: x.key, label: x.label, symbol: x.symbol, connected: true}; });
       if (!webos) {
         list[2].connected = false;
